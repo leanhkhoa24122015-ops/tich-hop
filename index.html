@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blockly Studio</title>
+<style>
+* { box-sizing: border-box; }
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #0f1726;
+    color: #f8fafc;
+    overflow: hidden;
+}
+header {
+    height: 62px;
+    background: linear-gradient(125deg, #25364e, #142032 55%, #0f1726);
+    border-bottom: 1px solid #334661;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 10px;
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #42c9a5;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+}
+.brand h2 { font-size: 16px; margin: 0 0 3px; }
+.brand small { font-size: 9px; letter-spacing: 1.5px; color: #9fb1c8; }
+.actions { display: flex; gap: 7px; align-items: center; overflow-x: auto; padding-bottom: 2px; }
+button, select, input { border: 0; border-radius: 8px; font-family: inherit; }
+button, select {
+    padding: 8px 11px;
+    background: #32445d;
+    color: #f8fafc;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+button:hover, select:hover { background: #425878; }
+button.run { background: #27c99a; color: #062b25; font-weight: 700; }
+button.run:hover { background: #36daa9; }
+button.danger { background: #822d3d; }
+button.danger:hover { background: #a1394d; }
+.link-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    padding: 1px 4px;
+    border-radius: 5px;
+    color: #7ef2ce;
+    font-size: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    vertical-align: middle;
+}
+.link-author:hover { background: rgba(126, 242, 206, 0.12); text-decoration: underline; }
+.auth-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: #1e2e44;
+    border: 1px solid #425979;
+    font-size: 12px;
+    color: #dce8f8;
+    white-space: nowrap;
+}
+.auth-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 12, 21, 0.74);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 999;
+}
+.auth-modal-backdrop.open { display: flex; }
+.auth-modal {
+    width: 100%;
+    max-width: 340px;
+    background: #182538;
+    border: 1px solid #4d678c;
+    border-radius: 12px;
+    padding: 18px;
+}
+.auth-modal h3 { margin: 0 0 12px; font-size: 16px; }
+.auth-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.auth-field label { font-size: 12px; color: #c2d0e2; }
+.auth-field input {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid #485f80;
+    background: #0f1726;
+    color: #f8fafc;
+    font-size: 13px;
+}
+.auth-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.auth-message { min-height: 18px; font-size: 12px; color: #7ef2ce; margin-top: 8px; }
+.format-bar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    background: #182538;
+    border-bottom: 1px solid #334661;
+    overflow-x: auto;
+    white-space: nowrap;
+}
+.format-tab {
+    flex: none;
+    padding: 8px 15px;
+    border: 1px solid #526580;
+    border-radius: 7px;
+    background: #22334b;
+    color: #f8fafc;
+    font-size: 12px;
+}
+.format-tab.active { background: #42c9a5; color: #0e2926; border-color: #42c9a5; }
+.workspace-label {
+    height: 25px;
+    background: #182538;
+    padding: 5px 14px;
+    font-size: 11px;
+    color: #c2d0e2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+#workspaceView { height: calc(100% - 62px); display: flex; flex-direction: column; }
+#blocklyDiv { width: 100%; flex: 1; min-height: 160px; background: #ffffff; }
+.bottom {
+    height: 145px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #0f1726;
+    border-top: 2px solid #334661;
+}
+.panel { padding: 11px 16px; overflow: auto; min-width: 0; }
+.panel:first-child { border-right: 1px solid #334661; }
+.panel-title { color: #b2c3d8; font-size: 11px; font-weight: 700; margin-bottom: 9px; }
+#output, #code {
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+#output { color: #b7f5d3; }
+#code { color: #9bc9ff; }
+body.blocks-only .bottom { display: none; }
+
+.page-view { display: none; height: calc(100% - 62px); overflow: auto; padding: 24px 16px; }
+body.home-mode #workspaceView,
+body.projects-mode #workspaceView,
+body.class-mode #workspaceView { display: none; }
+body.home-mode #homeView { display: block; }
+body.projects-mode #projectsView { display: block; }
+body.class-mode #classView { display: block; }
+
+.projects-wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 16px; }
+.projects-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.projects-top h3 { margin: 0; font-size: 18px; }
+.project-list { display: grid; gap: 12px; }
+.project-card {
+    background: #182538;
+    border: 1px solid #334661;
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.profile-row { display: flex; align-items: flex-start; gap: 12px; }
+.profile-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.project-meta h4 { margin: 0 0 4px; font-size: 15px; }
+.project-meta p { margin: 6px 0; font-size: 13px; color: #dbe6f4; white-space: pre-wrap; }
+.project-meta small { color: #9fb1c8; font-size: 12px; }
+.project-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.empty-box {
+    background: #182538;
+    border: 1px dashed #455e80;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    color: #c2d0e2;
+    font-size: 13px;
+}
+.shared-detail-box {
+    background: #182538;
+    border: 1px solid #405777;
+    border-radius: 10px;
+    padding: 16px;
+}
+.comment-list { display: grid; gap: 8px; margin: 12px 0; }
+.comment-item { background: #0f1726; border: 1px solid #2b3d57; border-radius: 8px; padding: 10px 12px; }
+.comment-item p { margin: 4px 0 0; font-size: 13px; color: #e8f0fa; }
+.comment-form { display: flex; gap: 8px; margin-top: 10px; }
+.comment-form input {
+    flex: 1;
+    padding: 9px 11px;
+    border: 1px solid #485f80;
+    background: #0f1726;
+    color: #f8fafc;
+    font-size: 13px;
+}
+.sub-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #0f1726;
+    border: 1px solid #2b3d57;
+    font-size: 12px;
+}
+@media (max-width: 720px) {
+    .bottom { height: 180px; grid-template-columns: 1fr; }
+    .panel:first-child { border-right: 0; border-bottom: 1px solid #334661; }
+    .project-card { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <div class="logo">🧩</div>
+        <div>
+            <h2 id="appTitle">Blockly Workspace</h2>
+            <small>VISUAL PROGRAMMING STUDIO · THRASOS</small>
+        </div>
+    </div>
+
+    <div class="actions">
+        <select id="language">
+            <option value="vi">🇻🇳 Tiếng Việt</option>
+            <option value="en">🇬🇧 English</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="zh-hans">🇨🇳 简体中文</option>
+        </select>
+
+        <span class="auth-badge" id="userBadge">👤 Khách</span>
+        <button onclick="openAuthModal('login')" id="loginBtn">Đăng nhập</button>
+        <button onclick="openAuthModal('register')" id="registerBtn">Đăng ký</button>
+        <button onclick="logoutUser()" id="logoutBtn" style="display:none">Đăng xuất</button>
+
+        <button onclick="switchView('home')" id="homeTabBtn">Trang chủ</button>
+        <button onclick="switchView('projects')" id="projectsTabBtn">Projects & Chia sẻ</button>
+        <button onclick="switchView('class')" id="classTabBtn">Lớp học</button>
+        <button onclick="saveProject()" id="saveBtn">Lưu</button>
+        <button onclick="downloadXml()" id="xmlBtn">Tải XML</button>
+        <button onclick="clearWorkspace()" id="clearBtn">Xóa</button>
+        <button class="run" onclick="runCode()" id="runBtn">▶ CHẠY CODE</button>
+    </div>
+</header>
+
+<section id="homeView" class="page-view">
+    <div class="projects-wrap">
+        <div class="projects-top">
+            <h3>Trang chủ Project</h3>
+            <div class="project-actions">
+                <button onclick="createHomeProject()">+ Project mới</button>
+                <button class="run" onclick="switchView('workspace')">← Workspace</button>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="homeSearch" placeholder="Tìm tên, mô tả hoặc tác giả..." oninput="renderHomeView()" style="flex:1;min-width:180px;padding:8px 11px;border:1px solid #485f80;background:#182538;color:#f8fafc;">
+            <select id="homeFilter" onchange="renderHomeView()">
+                <option value="all">Tất cả</option>
+                <option value="shared">Đã chia sẻ</option>
+                <option value="mine">Project của tôi</option>
+            </select>
+        </div>
+        <div id="homeProjectList" class="project-list"></div>
+    </div>
+</section>
+
+<div id="workspaceView">
+    <div class="format-bar">
+        <button class="format-tab active" data-format="blocks">🧩 Blocks</button>
+        <button class="format-tab" data-format="javascript">JavaScript</button>
+        <button class="format-tab" data-format="python">Python</button>
+        <button class="format-tab" data-format="php">PHP</button>
+        <button class="format-tab" data-format="lua">Lua</button>
+        <button class="format-tab" data-format="dart">Dart</button>
+        <button class="format-tab" data-format="xml">XML</button>
+        <button class="format-tab" data-format="json">JSON</button>
+    </div>
+
+    <div class="workspace-label">
+        <span id="workspaceLabel">WORKSPACE / KHU VỰC LẬP TRÌNH</span>
+        <span id="status">● ĐANG TẢI</span>
+    </div>
+
+    <div id="blocklyDiv"></div>
+
+    <div class="bottom">
+        <section class="panel">
+            <div class="panel-title" id="outputTitle">▶ OUTPUT / KẾT QUẢ</div>
+            <div id="output">Đang khởi tạo...</div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-title" id="codeTitle">〈/〉 CODE OUTPUT</div>
+            <div id="code">// Mã nguồn sẽ xuất hiện ở đây</div>
+        </section>
+    </div>
+</div>
+
+<section id="projectsView" class="page-view">
+    <div class="projects-wrap">
+        <div id="viewedProfileBox" class="shared-detail-box" style="display:none;"></div>
+        <div id="profileBox" class="project-card"></div>
+
+        <input type="file" id="avatarFileInput" accept="image/*" style="display:none" onchange="handleAvatarFileChange(event)">
+
+        <div class="projects-top">
+            <h3 id="projectsHeading">Project của bạn</h3>
+            <div style="display:flex;gap:8px;">
+                <button onclick="startNewProject()">+ Project mới</button>
+                <button class="run" onclick="switchView('workspace')">← Workspace</button>
+            </div>
+        </div>
+        <div id="projectListContainer" class="project-list"></div>
+
+        <div class="projects-top">
+            <h3>Dự án đã chia sẻ</h3>
+        </div>
+        <div id="sharedListContainer" class="project-list"></div>
+
+        <div id="sharedDetailContainer"></div>
+    </div>
+</section>
+
+<section id="classView" class="page-view">
+    <div class="projects-wrap">
+        <div class="projects-top">
+            <h3>Lớp học</h3>
+            <div class="project-actions">
+                <button onclick="createClassroom()">+ Tạo lớp</button>
+                <button onclick="joinClassroomByCode()">Nhập mã tham gia</button>
+                <button class="run" onclick="switchView('workspace')">← Workspace</button>
+            </div>
+        </div>
+        <div id="receivedProjectsBox" class="shared-detail-box"></div>
+        <div id="classroomList" class="project-list"></div>
+    </div>
+</section>
+
+<div class="auth-modal-backdrop" id="authBackdrop" onclick="closeAuthOnBackdrop(event)">
+    <div class="auth-modal">
+        <h3 id="authTitle">Đăng nhập</h3>
+        <form onsubmit="submitAuth(event)">
+            <div class="auth-field">
+                <label for="authUsername" id="usernameLabel">Tên tài khoản</label>
+                <input type="text" id="authUsername" required autocomplete="username">
+            </div>
+            <div class="auth-field">
+                <label for="authPassword" id="passwordLabel">Mật khẩu</label>
+                <input type="password" id="authPassword" required autocomplete="current-password">
+            </div>
+            <div class="auth-message" id="authMessage"></div>
+            <div class="auth-modal-actions">
+                <button type="button" onclick="closeAuthModal()" id="cancelAuthBtn">Hủy</button>
+                <button type="submit" class="run" id="submitAuthBtn">Xác nhận</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const I18N = {
+vi: {
+    app:"Blockly Workspace", guest:"Khách", login:"Đăng nhập", register:"Đăng ký", logout:"Đăng xuất",
+    username:"Tên tài khoản", password:"Mật khẩu", cancel:"Hủy", confirmBtn:"Xác nhận",
+    userExists:"Tài khoản này đã tồn tại.", registerOk:"✓ Đăng ký thành công!",
+    loginOk:"✓ Đăng nhập thành công!", loginFail:"Sai tên tài khoản hoặc mật khẩu.",
+    logoutOk:"✓ Đã đăng xuất.", projects:"Projects & Chia sẻ", projectsHeading:"Project của bạn",
+    save:"Lưu", downloadXml:"Tải XML", clear:"Xóa", run:"▶ CHẠY CODE",
+    workspace:"WORKSPACE / KHU VỰC LẬP TRÌNH", outputTitle:"▶ OUTPUT / KẾT QUẢ",
+    codeTitle:"〈/〉 CODE OUTPUT", ready:"Sẵn sàng chạy chương trình...",
+    empty:"Chưa có khối lệnh để chạy!", noPrint:"✓ Chương trình đã chạy xong (không có lệnh in ra).",
+    done:"✓ Chương trình đã chạy xong.", xmlSaved:"✓ Đã tải file XML về máy.",
+    cleared:"Workspace đã được xóa.", confirm:"Bạn có chắc muốn xóa toàn bộ khối lệnh?",
+    running:"● ĐANG CHẠY", success:"● THÀNH CÔNG", error:"● LỖI",
+    logic:"Logic", loops:"Vòng lặp", math:"Toán học", text:"Văn bản",
+    variables:"Biến", lists:"Danh sách", functions:"Hàm", colours:"Màu sắc",
+    random:"màu bất kỳ", rgb:"tạo màu từ đỏ %1 xanh lá %2 xanh dương %3",
+    blend:"pha màu 1 %1 màu 2 %2 tỉ lệ %3", blocklyMsg:"vi"
+},
+en: {
+    app:"Blockly Workspace", guest:"Guest", login:"Log in", register:"Sign up", logout:"Log out",
+    username:"Username", password:"Password", cancel:"Cancel", confirmBtn:"Confirm",
+    userExists:"This account already exists.", registerOk:"✓ Registered successfully!",
+    loginOk:"✓ Logged in successfully!", loginFail:"Invalid username or password.",
+    logoutOk:"✓ Logged out.", projects:"Projects & Share", projectsHeading:"Your Projects",
+    save:"Save", downloadXml:"Download XML", clear:"Clear", run:"▶ RUN CODE",
+    workspace:"WORKSPACE / PROGRAMMING AREA", outputTitle:"▶ OUTPUT / RESULTS",
+    codeTitle:"〈/〉 CODE OUTPUT", ready:"Ready to run your program...",
+    empty:"There are no blocks to run!", noPrint:"✓ Program finished (no printed output).",
+    done:"✓ Program finished.", xmlSaved:"✓ Downloaded XML file.",
+    cleared:"Workspace cleared.", confirm:"Are you sure you want to clear all blocks?",
+    running:"● RUNNING", success:"● SUCCESS", error:"● ERROR",
+    logic:"Logic", loops:"Loops", math:"Math", text:"Text",
+    variables:"Variables", lists:"Lists", functions:"Functions", colours:"Colours",
+    random:"random colour", rgb:"create colour from red %1 green %2 blue %3",
+    blend:"blend colour 1 %1 colour 2 %2 ratio %3", blocklyMsg:"en"
+},
+es: {
+    app:"Espacio de Blockly", guest:"Invitado", login:"Iniciar sesión", register:"Registrarse", logout:"Cerrar sesión",
+    username:"Usuario", password:"Contraseña", cancel:"Cancelar", confirmBtn:"Confirmar",
+    userExists:"Esta cuenta ya existe.", registerOk:"✓ ¡Registro correcto!",
+    loginOk:"✓ ¡Sesión iniciada!", loginFail:"Usuario o contraseña incorrectos.",
+    logoutOk:"✓ Sesión cerrada.", projects:"Proyectos y compartir", projectsHeading:"Tus proyectos",
+    save:"Guardar", downloadXml:"Descargar XML", clear:"Borrar", run:"▶ EJECUTAR",
+    workspace:"ESPACIO DE TRABAJO / PROGRAMACIÓN", outputTitle:"▶ SALIDA / RESULTADOS",
+    codeTitle:"〈/〉 CÓDIGO", ready:"Listo para ejecutar el programa...",
+    empty:"¡No hay bloques para ejecutar!", noPrint:"✓ Programa terminado (sin salida).",
+    done:"✓ Programa terminado.", xmlSaved:"✓ Archivo XML descargado.",
+    cleared:"Espacio de trabajo borrado.", confirm:"¿Seguro que quieres borrar todos los bloques?",
+    running:"● EJECUTANDO", success:"● CORRECTO", error:"● ERROR",
+    logic:"Lógica", loops:"Bucles", math:"Matemáticas", text:"Texto",
+    variables:"Variables", lists:"Listas", functions:"Funciones", colours:"Colores",
+    random:"color aleatorio", rgb:"crear color con rojo %1 verde %2 azul %3",
+    blend:"mezclar color 1 %1 color 2 %2 proporción %3", blocklyMsg:"es"
+},
+"zh-hans": {
+    app:"Blockly 编程工作区", guest:"访客", login:"登录", register:"注册", logout:"退出",
+    username:"用户名", password:"密码", cancel:"取消", confirmBtn:"确认",
+    userExists:"该账号已存在。", registerOk:"✓ 注册成功！",
+    loginOk:"✓ 登录成功！", loginFail:"用户名或密码错误。",
+    logoutOk:"✓ 已退出登录。", projects:"项目与分享", projectsHeading:"你的项目",
+    save:"保存", downloadXml:"下载 XML", clear:"清除", run:"▶ 运行代码",
+    workspace:"工作区 / 编程区域", outputTitle:"▶ 输出 / 运行结果",
+    codeTitle:"〈/〉 代码输出", ready:"准备运行程序...",
+    empty:"没有可运行的代码块！", noPrint:"✓ 程序运行完成（没有打印输出）。",
+    done:"✓ 程序运行完成。", xmlSaved:"✓ 已下载 XML 文件。",
+    cleared:"工作区已清空。", confirm:"确定要清除所有代码块吗？",
+    running:"● 正在运行", success:"● 成功", error:"● 错误",
+    logic:"逻辑", loops:"循环", math:"数学", text:"文本",
+    variables:"变量", lists:"列表", functions:"函数", colours:"颜色",
+    random:"随机颜色", rgb:"用红色 %1 绿色 %2 蓝色 %3 创建颜色",
+    blend:"混合颜色 1 %1 颜色 2 %2 比例 %3", blocklyMsg:"zh-hans"
+}
+};
+
+const CDN_LIST = [
+    "https://unpkg.com/blockly@11.2.2/",
+    "https://cdn.jsdelivr.net/npm/blockly@11.2.2/"
+];
+let activeCdnBase = CDN_LIST[0];
+
+const AUTH_KEY = "blocklyCurrentUser";
+const USERS_KEY = "blocklyUsers";
+const PROJECTS_MAP_KEY = "blocklyProjectsByUser";
+const PROFILE_MAP_KEY = "blocklyProfilesByUser";
+const SHARED_LIST_KEY = "blocklySharedProjects";
+const FOLLOWS_MAP_KEY = "blocklyFollowsByUser";
+const CLASSES_KEY = "blocklyClassrooms";
+const INBOX_KEY = "blocklyClassInbox";
+
+let currentLang = "vi";
+let workspace = null;
+let generators = {};
+let selectedFormat = "blocks";
+let authMode = "login";
+let activeProjectId = null;
+let inspectedSharedId = null;
+let inspectedProfileUser = null;
+let currentViewName = "workspace";
+const loadedMsgLangs = new Set();
+
+function t(key) {
+    return I18N[currentLang]?.[key] ?? I18N.vi[key] ?? key;
+}
+
+function getCurrentUser() { return localStorage.getItem(AUTH_KEY) || ""; }
+function getProjectsMap() { return JSON.parse(localStorage.getItem(PROJECTS_MAP_KEY) || "{}"); }
+function setProjectsMap(map) { localStorage.setItem(PROJECTS_MAP_KEY, JSON.stringify(map)); }
+function getProfileMap() { return JSON.parse(localStorage.getItem(PROFILE_MAP_KEY) || "{}"); }
+function setProfileMap(map) { localStorage.setItem(PROFILE_MAP_KEY, JSON.stringify(map)); }
+function getSharedList() { return JSON.parse(localStorage.getItem(SHARED_LIST_KEY) || "[]"); }
+function setSharedList(list) { localStorage.setItem(SHARED_LIST_KEY, JSON.stringify(list)); }
+function getFollowsMap() { return JSON.parse(localStorage.getItem(FOLLOWS_MAP_KEY) || "{}"); }
+function setFollowsMap(map) { localStorage.setItem(FOLLOWS_MAP_KEY, JSON.stringify(map)); }
+function getClassrooms() { return JSON.parse(localStorage.getItem(CLASSES_KEY) || "[]"); }
+function setClassrooms(list) { localStorage.setItem(CLASSES_KEY, JSON.stringify(list)); }
+function getClassInbox() { return JSON.parse(localStorage.getItem(INBOX_KEY) || "{}"); }
+function setClassInbox(map) { localStorage.setItem(INBOX_KEY, JSON.stringify(map)); }
+
+function getFollowingList(username) {
+    if (!username || username === "guest") return [];
+    return getFollowsMap()[username] || [];
+}
+
+function getFollowerCount(targetUsername) {
+    if (!targetUsername || targetUsername === "guest") return 0;
+    const map = getFollowsMap();
+    return Object.values(map).filter(list => Array.isArray(list) && list.includes(targetUsername)).length;
+}
+
+function escapeHtml(str) {
+    return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function renderAvatar(avatarSrc, size = 36) {
+    if (avatarSrc && (avatarSrc.startsWith("data:image/") || avatarSrc.startsWith("http"))) {
+        return `<img src="${escapeHtml(avatarSrc)}" alt="Avatar" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:1px solid #4d678c;flex:none;">`;
+    }
+    return `<span style="width:${size}px;height:${size}px;border-radius:50%;background:#22334b;display:inline-grid;place-items:center;font-size:${Math.round(size * 0.5)}px;flex:none;">👤</span>`;
+}
+
+function triggerAvatarUpload() {
+    const input = document.getElementById("avatarFileInput");
+    if (input) {
+        input.value = "";
+        input.click();
+    }
+}
+
+function handleAvatarFileChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 500 * 1024) {
+        alert("Ảnh quá lớn, vui lòng chọn ảnh dưới 500KB.");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+        const result = String(reader.result || "");
+        if (!result.startsWith("data:image/")) return;
+        const user = getCurrentUser() || "guest";
+        const current = getCurrentProfile();
+        const map = getProfileMap();
+        map[user] = { ...current, avatar: result };
+        setProfileMap(map);
+        renderAuthUI();
+        renderProfileBox();
+        renderViewedProfileBox();
+        renderSharedList();
+        renderSharedDetail();
+    };
+    reader.readAsDataURL(file);
+}
+
+function removeAvatar() {
+    const user = getCurrentUser() || "guest";
+    const current = getCurrentProfile();
+    const map = getProfileMap();
+    map[user] = { ...current, avatar: "" };
+    setProfileMap(map);
+    renderAuthUI();
+    renderProfileBox();
+    renderViewedProfileBox();
+    renderSharedList();
+    renderSharedDetail();
+}
+
+function toggleFollowUser(targetUsername) {
+    const me = getCurrentUser();
+    if (!me) {
+        alert("Chỉ những người đã tạo tài khoản và đăng nhập mới có thể follow.");
+        openAuthModal("login");
+        return;
+    }
+    if (!targetUsername || targetUsername === "guest" || targetUsername === me) return;
+
+    const map = getFollowsMap();
+    const mine = new Set(map[me] || []);
+    if (mine.has(targetUsername)) mine.delete(targetUsername);
+    else mine.add(targetUsername);
+    map[me] = Array.from(mine
